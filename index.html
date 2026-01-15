@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scanner Absensi SMK</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        text-align: center;
+        background: #f4f4f4;
+      }
+      #reader {
+        width: 100%;
+        max-width: 400px;
+        margin: auto;
+        background: white;
+        border-radius: 10px;
+      }
+      #status {
+        margin-top: 20px;
+        font-weight: bold;
+        color: green;
+      }
+      video {
+        display: none;
+      } /* Sembunyikan video mentah */
+    </style>
+  </head>
+  <body>
+    <h1>Absensi Digital SMK</h1>
+    <div id="reader"></div>
+    <p id="status">Siap Scan...</p>
+
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="canvas" style="display: none"></canvas>
+
+    <script>
+      const scriptURL =
+        "https://script.google.com/macros/s/AKfycbx_-GXKimUln7HyIbUbzQ129pvCBfFKZRCCD649QIsoXbx7n9SL77N_XsCToy7OBX0Wvg/exec"; // Ganti dengan URL dari Tahap 2
+      const video = document.getElementById("webcam");
+      const canvas = document.getElementById("canvas");
+
+      // Nyalakan kamera selfie untuk ambil foto diam-diam
+      navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
+        video.srcObject = stream;
+      });
+
+      function onScanSuccess(decodedText) {
+        document.getElementById("status").innerText =
+          "Sedang Memproses ID: " + decodedText;
+
+        // 1. Ambil Foto Selfie secara otomatis
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        const photoData = canvas.toDataURL("image/jpeg");
+
+        // 2. Kirim data ke Google Sheets
+        fetch(scriptURL, {
+          method: "POST",
+          body: JSON.stringify({
+            id: decodedText,
+            image: photoData,
+            location: "Lokasi Aktif",
+          }),
+        })
+          .then((response) => {
+            alert("Absen Berhasil untuk: " + decodedText);
+            location.reload(); // Refresh untuk scan berikutnya
+          })
+          .catch((error) => alert("Gagal kirim data!"));
+      }
+
+      let html5QrcodeScanner = new Html5QrcodeScanner("reader", {
+        fps: 10,
+        qrbox: 250,
+      });
+      html5QrcodeScanner.render(onScanSuccess);
+    </script>
+  </body>
+</html>
